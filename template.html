@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student ID Card Generator</title>
+  <style>{{css}}</style>
+</head>
+<body>
+  <main>
+    <h1>Student ID Card Generator</h1>
+    <div class="layout">
+      <form novalidate>
+        <h2>Student details</h2>
+        <label>Student name
+          <input name="student" required maxlength="80" placeholder="Enter full name">
+        </label>
+        <div class="row">
+          <label>Roll number
+            <input name="roll" required maxlength="30" placeholder="e.g. 0042">
+          </label>
+          <label>Class
+            <input name="grade" required maxlength="30" placeholder="e.g. 8B">
+          </label>
+        </div>
+        <label>School name
+          <input name="school" required maxlength="100" placeholder="Enter school name">
+        </label>
+        <div class="row">
+          <label>Header color
+            <input type="color" name="header" value="#175753">
+          </label>
+          <label>Card color
+            <input type="color" name="paper" value="#ffffff">
+          </label>
+        </div>
+        <button>Export HTML</button>
+      </form>
+      <section>
+        <h2>Card preview</h2>
+        <article>
+          <header id="school">School name</header>
+          <div class="details">
+            <small>Student ID</small>
+            <strong id="student">Student name</strong>
+            <div class="row">
+              <div><small>Roll number</small><span id="roll">—</span></div>
+              <div><small>Class</small><span id="grade">—</span></div>
+            </div>
+          </div>
+        </article>
+        <p>Open the exported file and press Ctrl+P or ⌘P to print.</p>
+      </section>
+    </div>
+  </main>
+  <script>
+    const form = document.querySelector("form");
+    const card = document.querySelector("article");
+    const fields = document.querySelectorAll("article [id]");
+
+    for (const field of fields) {
+      field.dataset.placeholder = field.textContent;
+    }
+
+    function brightness(hex) {
+      const x = parseInt(hex, 16) / 255;
+      if (x <= 0.04045) return x / 12.92;
+      return ((x + 0.055) / 1.055) ** 2.4;
+    }
+
+    function paint(box, color) {
+      const r = brightness(color.slice(1, 3));
+      const g = brightness(color.slice(3, 5));
+      const b = brightness(color.slice(5));
+      const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      box.style.backgroundColor = color;
+      box.style.color = light > 0.179 ? "#000" : "#fff";
+    }
+
+    function show() {
+      for (const field of fields) {
+        const input = form.elements[field.id];
+        const value = input.value.trim();
+        input.setCustomValidity(value ? "" : "Please fill in this field.");
+        field.textContent = value || field.dataset.placeholder;
+      }
+      paint(card, form.elements.paper.value);
+      paint(card.querySelector("header"), form.elements.header.value);
+    }
+
+    window.addEventListener("pageshow", show);
+    form.addEventListener("input", show);
+    show();
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      show();
+      if (!form.reportValidity()) return;
+
+      const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student ID</title>
+  ${document.querySelector("style").outerHTML}
+</head>
+<body>${card.outerHTML}</body>
+</html>`;
+      const file = new Blob([html], {type: "text/html;charset=utf-8"});
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(file);
+      link.download = "student-id.html";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    });
+  </script>
+</body>
+</html>
